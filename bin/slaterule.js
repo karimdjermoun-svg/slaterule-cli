@@ -1,30 +1,45 @@
 #!/usr/bin/env node
 import { writeFileSync } from "node:fs";
-import { runSuiteCheck, buildBadgeSnippets, extractTickets, formatTickets } from "../src/index.js";
+import {
+  runSuiteCheck,
+  buildBadgeSnippets,
+  extractTickets,
+  formatTickets,
+  buildWebhookPayload,
+  sendWebhook,
+  buildBookmarkletSnippets
+} from "../src/index.js";
 
 const args = process.argv.slice(2);
 
 function printHelp() {
-  console.log(`slaterule v1.0.1 — Keyless 6-instrument compliance scanner, Badge Studio embedder & remediation ticket exporter
+  console.log(`slaterule v1.1.0 — Keyless 6-instrument compliance scanner, Badge Studio embedder, remediation ticket exporter & Slack/Discord/Teams digest CLI
 
 Usage:
   npx slaterule <domain> [options]
+  npx slaterule --bookmarklet
 
 Options:
-  --tickets <fmt>   Export remediation tickets: markdown | github | linear | jira | csv
-  --all-tickets     Include already-verified instruments when exporting tickets
-  --out <file>      Write ticket or JSON output to a file
-  --badge           Print copy-paste Badge Studio embeds (Markdown, HTML, RST, AsciiDoc)
-  --min-score <n>   Exit with code 1 if composite score is below <n> (for CI/CD gates)
-  --json            Print raw JSON from https://slaterule.com/api/suite-check
-  -h, --help        Show this help message
+  --tickets <fmt>       Export remediation tickets: markdown | github | linear | jira | csv
+  --all-tickets         Include already-verified instruments when exporting tickets
+  --out <file>          Write ticket, webhook payload, or JSON output to a file
+  --badge               Print copy-paste Badge Studio embeds (Markdown, HTML, RST, AsciiDoc)
+  --webhook <target>    Format weekly compliance digest payload: slack | discord | teams
+  --webhook-url <url>   POST the formatted --webhook payload to an https:// webhook URL
+  --bookmarklet         Print 1-click browser bookmarklet & DevTools console.table() audit snippet
+  --min-score <n>       Exit with code 1 if composite score is below <n> (for CI/CD gates)
+  --json                Print raw JSON from https://slaterule.com/api/suite-check
+  -h, --help            Show this help message
 
 Examples:
   npx slaterule example.com
   npx slaterule example.com --tickets github --out compliance-issues.md
   npx slaterule example.com --tickets linear --out linear-import.csv
   npx slaterule example.com --badge
+  npx slaterule example.com --webhook slack
+  npx slaterule example.com --webhook slack --webhook-url "$SLACK_WEBHOOK_URL"
   npx slaterule example.com --min-score 800
+  npx slaterule --bookmarklet
 
 Powered by SlateRule (https://slaterule.com)
 `);
@@ -35,11 +50,22 @@ if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
   process.exit(0);
 }
 
+if (args.includes("--bookmarklet")) {
+  const b = buildBookmarkletSnippets();
+  console.log("SlateRule 1-Click Browser Bookmarklet (drag/save as bookmark URL):\n");
+  console.log(b.openBookmarklet + "\n");
+  console.log("Chrome/Edge/Firefox DevTools Console 1-Liner (live console.table() audit):\n");
+  console.log(b.devtoolsOneLiner + "\n");
+  process.exit(0);
+}
+
 let domain = "";
 let ticketsFmt = "";
 let allTickets = false;
 let outFile = "";
 let showBadge = false;
+let webhookTarget = "";
+let webhookUrl = "";
 let minScore = null;
 let jsonOut = false;
 
@@ -53,6 +79,10 @@ for (let i = 0; i < args.length; i++) {
     outFile = args[++i] || "";
   } else if (a === "--badge") {
     showBadge = true;
+  } else if (a === "--webhook") {
+    webhookTarget = args[++i] || "slack";
+  } else if (a === "--webhook-url") {
+    webhookUrl = args[++i] || "";
   } else if (a === "--min-score") {
     minScore = Number(args[++i]);
     if (!Number.isFinite(minScore)) {
@@ -78,6 +108,20 @@ try {
     const out = JSON.stringify(report, null, 2) + "\n";
     if (outFile) writeFileSync(outFile, out, "utf8");
     else process.stdout.write(out);
+  } else if (webhookTarget) {
+    const payload = buildWebhookPayload(report, webhookTarget);
+    if (webhookUrl) {
+      const res = await sendWebhook(webhookUrl, payload);
+      console.log(`Posted SlateRule ${webhookTarget} digest for ${report.domain} (HTTP ${res.status}).`);
+    } else {
+      const out = JSON.stringify(payload, null, 2) + "\n";
+      if (outFile) {
+        writeFileSync(outFile, out, "utf8");
+        console.log(`Wrote ${webhookTarget} webhook digest payload for ${report.domain} to ${outFile}`);
+      } else {
+        process.stdout.write(out);
+      }
+    }
   } else if (showBadge) {
     const b = buildBadgeSnippets(report.domain);
     console.log(`SlateRule Badge Studio — ${report.domain} (${report.composite}/950 · ${report.grade})\n`);
@@ -108,6 +152,7 @@ try {
     }
     const openTickets = extractTickets(report);
     console.log(`\nOpen Remediation Items: ${openTickets.length} (run --tickets github | linear | jira | csv to export)`);
+    console.log(`Weekly Ops Digest: npx slaterule ${report.domain} --webhook slack|discord|teams`);
     console.log(`Live README Badge: ${b.markdown}`);
     console.log(`Full Audit & Drift Alerts: https://slaterule.com/?domain=${encodeURIComponent(report.domain)}&ref=npm-cli\n`);
   }

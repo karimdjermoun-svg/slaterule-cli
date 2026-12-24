@@ -1,0 +1,43 @@
+openapi: 3.1.0
+info:
+  title: SlateRule Keyless Compliance Suite API
+  version: 1.1.0
+  description: >-
+    Keyless, read-only compliance and security posture diagnostics across the SlateRule suite
+    (SlateRule Hub, DMARCPulse, EAAPulse, ScriptVouch, SignetRoom, VeriSBOM, and BreachRate).
+    No API key required for live single-domain checks.
+  contact:
+    name: SlateRule
+    url: https://slaterule.com
+servers:
+  - url: https://slaterule.com
+    description: SlateRule Unified Suite Hub
+paths:
+  /api/suite-check:
+    get:
+      operationId: suiteCheck
+      summary: Run unified 6-instrument compliance suite check for a domain
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          schema:
+            type: string
+            example: example.com
+      responses:
+        "200":
+          description: Unified composite score (0-950), grade, certId, and 6 instrument summaries
+  /badge/{domain}.svg:
+    get:
+      operationId: getBadgeSvg
+      summary: Fetch live self-updating Badge Studio SVG for a domain
+      parameters:
+        - name: domain
+          in: path
+          required: true
+          schema:
+            type: string
+            example: example.com
+      responses:
+        "200":
+          description: image/svg+xml live compliance badge

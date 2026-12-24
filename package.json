@@ -1,7 +1,7 @@
 {
   "name": "slaterule",
-  "version": "1.0.1",
-  "description": "Keyless 6-instrument compliance scanner, Badge Studio embed generator, and GitHub/Linear/Jira remediation ticket exporter powered by SlateRule.",
+  "version": "1.1.0",
+  "description": "Keyless 6-instrument compliance scanner, Badge Studio embedder, GitHub/Linear/Jira ticket exporter, and Slack/Discord/Teams weekly digest CLI powered by SlateRule.",
   "type": "module",
   "bin": {
     "slaterule": "bin/slaterule.js"
@@ -13,6 +13,7 @@
   "files": [
     "bin",
     "src",
+    "collections",
     "README.md",
     "LICENSE"
   ],
@@ -35,7 +36,14 @@
     "github-issues",
     "linear",
     "jira",
-    "slaterule"
+    "slaterule",
+    "slack",
+    "discord",
+    "teams",
+    "webhook",
+    "openapi",
+    "postman",
+    "bookmarklet"
   ],
   "author": "SlateRule <hello@slaterule.com> (https://slaterule.com)",
   "license": "MIT",

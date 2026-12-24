@@ -1,0 +1,75 @@
+{
+  "info": {
+    "name": "SlateRule Keyless Compliance Suite (7 Endpoints)",
+    "description": "Zero-auth compliance diagnostics across SlateRule, DMARCPulse, EAAPulse, ScriptVouch, SignetRoom, VeriSBOM, and BreachRate.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "domain",
+      "value": "example.com"
+    },
+    {
+      "key": "repo",
+      "value": "expressjs/express"
+    }
+  ],
+  "item": [
+    {
+      "name": "SlateRule — Unified 6-Instrument Suite Check",
+      "request": {
+        "method": "GET",
+        "url": "https://slaterule.com/api/suite-check?domain={{domain}}&ref=postman-collection"
+      }
+    },
+    {
+      "name": "SlateRule — Live Badge Studio SVG",
+      "request": {
+        "method": "GET",
+        "url": "https://slaterule.com/badge/{{domain}}.svg"
+      }
+    },
+    {
+      "name": "DMARCPulse — DMARC / SPF / DKIM / BIMI Check",
+      "request": {
+        "method": "GET",
+        "url": "https://getdmarcpulse.com/api/check?domain={{domain}}&ref=postman-collection"
+      }
+    },
+    {
+      "name": "EAAPulse — WCAG 2.2 AA & EU EAA Pre-Audit",
+      "request": {
+        "method": "GET",
+        "url": "https://eaapulse.com/api/check?url=https://{{domain}}&ref=postman-collection"
+      }
+    },
+    {
+      "name": "ScriptVouch — PCI DSS 4.0.1 CSP & SRI Audit",
+      "request": {
+        "method": "GET",
+        "url": "https://scriptvouch.com/api/check?url=https://{{domain}}&ref=postman-collection"
+      }
+    },
+    {
+      "name": "SignetRoom — TLS / HSTS / DNSSEC / security.txt Check",
+      "request": {
+        "method": "GET",
+        "url": "https://signetroom.com/api/check?domain={{domain}}&ref=postman-collection"
+      }
+    },
+    {
+      "name": "VeriSBOM — EU CRA & CISA KEV GitHub Repo Check",
+      "request": {
+        "method": "GET",
+        "url": "https://verisbom.com/api/check?repo={{repo}}&ref=postman-collection"
+      }
+    },
+    {
+      "name": "BreachRate — External Exposure Grade",
+      "request": {
+        "method": "GET",
+        "url": "https://breachrate.com/api/check?domain={{domain}}&ref=postman-collection"
+      }
+    }
+  ]
+}

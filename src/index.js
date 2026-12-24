@@ -82,7 +82,7 @@ export async function runSuiteCheck(rawDomain, { timeoutMs = 15000 } = {}) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_BASE}/api/suite-check?domain=${encodeURIComponent(domain)}`, {
-      headers: { Accept: "application/json", "User-Agent": "slaterule-cli/1.0.0" },
+      headers: { Accept: "application/json", "User-Agent": "slaterule-cli/1.1.0" },
       signal: controller.signal
     });
     if (!res.ok) {
@@ -223,4 +223,143 @@ export function formatTickets(report, tickets, format = "markdown") {
   }
   lines.push(`---\nFull 6-instrument report & continuous drift alerts: https://slaterule.com/?domain=${encodeURIComponent(domain)}&ref=npm-cli`);
   return lines.join("\n") + "\n";
+}
+
+
+export function buildWebhookPayload(report, target = "slack") {
+  const t = String(target || "slack").toLowerCase();
+  const domain = report.domain;
+  const score = `${report.composite}/950 (${report.grade})`;
+  const reportUrl = `${API_BASE}/?domain=${encodeURIComponent(domain)}&ref=webhook-${t}`;
+  const badgeUrl = `${API_BASE}/badge/${encodeURIComponent(domain)}.svg`;
+  const rows = Object.entries(report.instruments || {}).map(([k, v]) => {
+    const meta = INSTRUMENT_META[k] || { name: k };
+    return { key: k, name: meta.name, status: v?.status || "Unknown", value: v?.value || "", sub: v?.sub || "" };
+  });
+  const openCount = extractTickets(report).length;
+
+  if (t === "discord") {
+    const color = Number(report.composite) >= 800 ? 0x16a34a : Number(report.composite) >= 650 ? 0xd97706 : 0xdc2626;
+    return {
+      username: "SlateRule Compliance Digest",
+      embeds: [
+        {
+          title: `SlateRule Compliance Digest — ${domain}`,
+          url: reportUrl,
+          description: `**Score:** ${score} · **Cert:** \`${report.certId}\` · **Open Items:** ${openCount}\n[Full Audit & 24/7 Drift Alerts](${reportUrl}) · [Live SVG Badge](${badgeUrl})`,
+          color,
+          fields: rows.map(r => ({
+            name: `${r.name} [${r.status}]`,
+            value: `${r.value} — ${r.sub}`,
+            inline: true
+          })),
+          footer: { text: `Verified ${report.verifiedAt} · Powered by SlateRule (slaterule.com)` }
+        }
+      ]
+    };
+  }
+
+  if (t === "teams") {
+    return {
+      type: "message",
+      attachments: [
+        {
+          contentType: "application/vnd.microsoft.card.adaptive",
+          content: {
+            $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+            type: "AdaptiveCard",
+            version: "1.4",
+            body: [
+              { type: "TextBlock", size: "Medium", weight: "Bolder", text: `SlateRule Compliance Digest — ${domain}` },
+              { type: "TextBlock", isSubtle: true, spacing: "None", text: `Score: ${score} · Cert: ${report.certId} · Open Items: ${openCount} · Verified ${report.verifiedAt}` },
+              {
+                type: "FactSet",
+                facts: rows.map(r => ({ title: `${r.name} [${r.status}]`, value: `${r.value} — ${r.sub}` }))
+              }
+            ],
+            actions: [
+              { type: "Action.OpenUrl", title: "Open Full Report & Drift Alerts", url: reportUrl },
+              { type: "Action.OpenUrl", title: "Live Badge Studio SVG", url: badgeUrl }
+            ]
+          }
+        }
+      ]
+    };
+  }
+
+  // default: slack Block Kit
+  return {
+    text: `SlateRule Compliance Digest — ${domain}: ${score} (${openCount} open items)`,
+    blocks: [
+      {
+        type: "header",
+        text: { type: "plain_text", text: `SlateRule Compliance Digest — ${domain}` }
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `*Composite Score:* ${score}  |  *Cert:* \`${report.certId}\`  |  *Open Items:* ${openCount}`
+        }
+      },
+      {
+        type: "section",
+        fields: rows.map(r => ({
+          type: "mrkdwn",
+          text: `*${r.name}* (${r.status})\n${r.value} — ${r.sub}`
+        }))
+      },
+      {
+        type: "actions",
+        elements: [
+          {
+            type: "button",
+            text: { type: "plain_text", text: "Full Report & 24/7 Drift Alerts" },
+            url: reportUrl,
+            style: "primary"
+          },
+          {
+            type: "button",
+            text: { type: "plain_text", text: "Embed Live Trust Badge" },
+            url: `${API_BASE}/badge-studio?domain=${encodeURIComponent(domain)}&ref=webhook-slack`
+          }
+        ]
+      },
+      {
+        type: "context",
+        elements: [
+          { type: "mrkdwn", text: `Verified ${report.verifiedAt} · Badge SVG: ${badgeUrl}` }
+        ]
+      }
+    ]
+  };
+}
+
+export async function sendWebhook(webhookUrl, payload, { timeoutMs = 15000 } = {}) {
+  const parsed = new URL(String(webhookUrl || ""));
+  if (parsed.protocol !== "https:") {
+    throw new Error("Webhook URL must use https://");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(parsed.toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": "slaterule-cli/1.1.0" },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    if (!res.ok) {
+      throw new Error(`Webhook POST returned HTTP ${res.status}`);
+    }
+    return { ok: true, status: res.status };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function buildBookmarkletSnippets() {
+  const openBookmarklet = "javascript:(function(){window.open('https://slaterule.com/?domain='+encodeURIComponent(location.hostname)+'&ref=bookmarklet','_blank','noopener');})();";
+  const devtoolsOneLiner = "fetch('https://slaterule.com/api/suite-check?domain='+encodeURIComponent(location.hostname)).then(r=>r.json()).then(d=>{console.log('%cSlateRule '+d.domain+': '+d.composite+'/950 ('+d.grade+')','font-weight:bold;font-size:14px');console.table(d.instruments);console.log('Full Report & Drift Alerts: https://slaterule.com/?domain='+encodeURIComponent(d.domain)+'&ref=devtools');});";
+  return { openBookmarklet, devtoolsOneLiner };
 }

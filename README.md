@@ -1,71 +1,51 @@
 # slaterule
 
-[![SlateRule Compliance](https://slaterule.com/badge/slaterule.com.svg)](https://slaterule.com/?domain=slaterule.com&ref=npm-readme)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+Zero-dependency Node.js CLI & library for running keyless 6-instrument compliance diagnostics, generating live **Badge Studio** embeds, exporting **GitHub Issues / Linear / Jira / CSV** remediation tickets, and posting weekly **Slack / Discord / Microsoft Teams** compliance digests via [SlateRule](https://slaterule.com).
 
-Keyless 6-instrument compliance CLI, **Badge Studio** embed generator, and **GitHub Issues / Linear / Jira** remediation ticket exporter powered by [SlateRule](https://slaterule.com).
-
-Zero dependencies. No API key required. Works on Node 18+.
+[![SlateRule Compliance](https://slaterule.com/badge/slaterule.com.svg)](https://slaterule.com/?domain=slaterule.com&ref=badge-npm)
 
 ## Quick Start
 
 ```bash
+# Run a live 6-instrument scan
 npx slaterule example.com
-```
 
-### Export Ready-to-Import Remediation Tickets
-
-Turn open compliance advisories directly into team tickets with exact fix checklists and a live verification badge:
-
-```bash
-# GitHub Issues Markdown
+# Export remediation tickets for GitHub Issues, Linear, Jira, or CSV
 npx slaterule example.com --tickets github --out compliance-issues.md
-
-# Linear CSV import
 npx slaterule example.com --tickets linear --out linear-import.csv
 
-# Jira CSV import
-npx slaterule example.com --tickets jira --out jira-import.csv
-```
-
-### Generate Live Badge Studio Embeds
-
-```bash
+# Print live Badge Studio embeds (Markdown, HTML, RST, AsciiDoc)
 npx slaterule example.com --badge
-```
 
-Embeds a live SVG compliance badge (`https://slaterule.com/badge/<domain>.svg`) in Markdown, HTML, reStructuredText, or AsciiDoc.
+# Format or post a weekly Slack / Discord / Teams compliance digest
+npx slaterule example.com --webhook slack
+npx slaterule example.com --webhook discord --webhook-url "$DISCORD_WEBHOOK_URL"
+npx slaterule example.com --webhook teams --webhook-url "$TEAMS_WEBHOOK_URL"
 
-### Enforce a CI/CD Score Gate
+# Print 1-click browser bookmarklet + DevTools console.table() audit snippet
+npx slaterule --bookmarklet
 
-```bash
+# Enforce a minimum score gate in CI/CD (exits 1 if below threshold)
 npx slaterule example.com --min-score 800
 ```
 
-Exits with code `1` if the composite score falls below `800/950`.
+## API Collections (OpenAPI 3.1 + Postman)
 
-## 6 Live Compliance Instruments
+- `collections/openapi.yaml` — OpenAPI 3.1 spec for SlateRule's keyless suite API & live SVG badge endpoint
+- `collections/slaterule.postman_collection.json` — Postman v2.1 collection covering all 7 live keyless endpoints (`slaterule.com`, `getdmarcpulse.com`, `eaapulse.com`, `scriptvouch.com`, `signetroom.com`, `verisbom.com`, `breachrate.com`)
+- `.github/workflows/weekly-digest-example.yml` — Copy-paste Monday 09:00 UTC scheduled Slack compliance digest
 
-| Instrument | Scope | Live Scanner |
+## Included Instruments
+
+| Instrument | Scope | Live Tool |
 |---|---|---|
-| **DMARCPulse** | DMARC / SPF / DKIM email enforcement | [getdmarcpulse.com](https://getdmarcpulse.com) |
-| **EAAPulse** | EU Accessibility Act (WCAG 2.2 AA / EN 301 549) | [eaapulse.com](https://eaapulse.com) |
-| **ScriptVouch** | Client-side CSP / SRI / PCI DSS 4.0 script guard | [scriptvouch.com](https://scriptvouch.com) |
-| **VeriSBOM** | EU CRA CycloneDX / SPDX SBOM readiness | [verisbom.com](https://verisbom.com) |
-| **SignetRoom** | Public Trust Center & NDA evidence portal | [signetroom.com](https://signetroom.com) |
+| **DMARCPulse** | DMARC, SPF (10-lookup check), DKIM, BIMI | [getdmarcpulse.com](https://getdmarcpulse.com) |
+| **EAAPulse** | EU Accessibility Act / WCAG 2.2 AA / EN 301 549 | [eaapulse.com](https://eaapulse.com) |
+| **ScriptVouch** | PCI DSS 4.0.1 (6.4.3 / 11.6.1) CSP & SRI | [scriptvouch.com](https://scriptvouch.com) |
+| **SignetRoom** | TLS, HSTS, DNSSEC, CAA, `security.txt` | [signetroom.com](https://signetroom.com) |
+| **VeriSBOM** | EU CRA SBOM (CycloneDX / SPDX) & CISA KEV | [verisbom.com](https://verisbom.com) |
 | **BreachRate** | External attack surface & breach-risk score | [breachrate.com](https://breachrate.com) |
-
-## Programmatic API
-
-```js
-import { runSuiteCheck, extractTickets, formatTickets, buildBadgeSnippets } from "slaterule";
-
-const report = await runSuiteCheck("example.com");
-const tickets = extractTickets(report);
-console.log(formatTickets(report, tickets, "markdown"));
-console.log(buildBadgeSnippets("example.com").markdown);
-```
 
 ## License
 
-MIT — [SlateRule](https://slaterule.com)
+MIT
