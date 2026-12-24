@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { writeFileSync } from "node:fs";
-import { runSuiteCheck, buildBadgeSnippets, extractTickets, formatTickets } from "../src/index.mjs";
+import { runSuiteCheck, buildBadgeSnippets, extractTickets, formatTickets } from "../src/index.js";
 
 const args = process.argv.slice(2);
 
 function printHelp() {
-  console.log(`slaterule v1.0.0 — Keyless 6-instrument compliance scanner, Badge Studio embedder & remediation ticket exporter
+  console.log(`slaterule v1.0.1 — Keyless 6-instrument compliance scanner, Badge Studio embedder & remediation ticket exporter
 
 Usage:
   npx slaterule <domain> [options]

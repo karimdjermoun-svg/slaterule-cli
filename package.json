@@ -1,14 +1,14 @@
 {
   "name": "slaterule",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Keyless 6-instrument compliance scanner, Badge Studio embed generator, and GitHub/Linear/Jira remediation ticket exporter powered by SlateRule.",
   "type": "module",
   "bin": {
-    "slaterule": "./bin/slaterule.mjs"
+    "slaterule": "bin/slaterule.js"
   },
-  "main": "./src/index.mjs",
+  "main": "src/index.js",
   "exports": {
-    ".": "./src/index.mjs"
+    ".": "./src/index.js"
   },
   "files": [
     "bin",
