@@ -1,7 +1,7 @@
 {
   "name": "slaterule",
-  "version": "1.3.0",
-  "description": "Keyless 6-instrument compliance scanner, AI coding agent --fix-prompt generator (Cursor/Claude/Lovable), Playwright/Vitest/Jest assertions, Badge Studio embedder & ticket exporter powered by SlateRule.",
+  "version": "1.4.0",
+  "description": "Keyless 6-instrument compliance scanner, 1-page print-to-PDF --exec-brief client report generator, AI --fix-prompt (Cursor/Claude/Lovable), Playwright/Vitest/Jest assertions, Badge Studio embedder & ticket exporter powered by SlateRule.",
   "type": "module",
   "bin": {
     "slaterule": "bin/slaterule.js"
@@ -67,7 +67,12 @@
     "windsurf",
     "ai-agent",
     "vibe-coding",
-    "fix-prompt"
+    "fix-prompt",
+    "executive-brief",
+    "client-audit",
+    "pdf-report",
+    "agency",
+    "msp"
   ],
   "author": "SlateRule <hello@slaterule.com> (https://slaterule.com)",
   "license": "MIT",

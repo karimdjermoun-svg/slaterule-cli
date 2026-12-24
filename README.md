@@ -103,3 +103,13 @@ import { runSuiteCheck, generateFixPrompt } from "slaterule";
 const report = await runSuiteCheck("example.com");
 const prompt = generateFixPrompt(report, { agent: "cursor", minScore: 800 });
 ```
+
+## 1-Page Client Executive Compliance Brief (Print-to-PDF HTML)
+
+Generate a self-contained, print-ready 1-page compliance audit for agency proposals, QBRs, or enterprise RFPs:
+
+```bash
+npx slaterule example.com --exec-brief --client "Acme Corp" --out acme-audit.html
+```
+
+Open `acme-audit.html` in any browser and click **Print -> Save as PDF** (pre-styled with `@media print` A4 layout, live 6-instrument diagnostic cards, priority remediation plan, and a live `<slaterule-badge>` embed).

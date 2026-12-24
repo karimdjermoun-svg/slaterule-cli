@@ -8,19 +8,22 @@ import {
   buildWebhookPayload,
   sendWebhook,
   buildBookmarkletSnippets,
-  generateFixPrompt
+  generateFixPrompt,
+  generateExecutiveBrief
 } from "../src/index.js";
 
 const args = process.argv.slice(2);
 
 function printHelp() {
-  console.log(`slaterule v1.3.0 — Keyless 6-instrument compliance scanner, AI coding agent --fix-prompt generator, Badge Studio embedder & ticket exporter
+  console.log(`slaterule v1.4.0 — Keyless 6-instrument compliance scanner, 1-page --exec-brief PDF/HTML generator, AI --fix-prompt, Badge Studio & ticket exporter
 
 Usage:
   npx slaterule <domain> [options]
   npx slaterule --bookmarklet
 
 Options:
+  --exec-brief          Generate a print-to-PDF 1-page client Executive Compliance Brief (HTML)
+  --client <name>       Optional client/company name header for --exec-brief
   --fix-prompt [agent]  Generate a copy-paste AI coding agent fix prompt: cursor | claude | lovable | bolt | windsurf | generic
   --tickets <fmt>       Export remediation tickets: markdown | github | linear | jira | csv
   --all-tickets         Include already-verified instruments when exporting tickets
@@ -35,6 +38,7 @@ Options:
 
 Examples:
   npx slaterule example.com
+  npx slaterule example.com --exec-brief --client "Acme Corp" --out acme-audit.html
   npx slaterule example.com --fix-prompt cursor
   npx slaterule example.com --fix-prompt lovable --out fix-prompt.md
   npx slaterule example.com --tickets github --out compliance-issues.md
@@ -69,6 +73,8 @@ let showBadge = false;
 let webhookTarget = "";
 let webhookUrl = "";
 let fixPromptAgent = "";
+let execBrief = false;
+let clientName = "";
 let minScore = null;
 let jsonOut = false;
 
@@ -76,7 +82,11 @@ const VALID_AGENTS = new Set(["cursor", "claude", "lovable", "bolt", "windsurf",
 
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
-  if (a === "--fix-prompt") {
+  if (a === "--exec-brief") {
+    execBrief = true;
+  } else if (a === "--client") {
+    clientName = args[++i] || "";
+  } else if (a === "--fix-prompt") {
     const next = args[i + 1];
     if (next && !next.startsWith("-") && VALID_AGENTS.has(next.toLowerCase())) {
       fixPromptAgent = next.toLowerCase();
@@ -123,6 +133,14 @@ try {
     const out = JSON.stringify(report, null, 2) + "\n";
     if (outFile) writeFileSync(outFile, out, "utf8");
     else process.stdout.write(out);
+  } else if (execBrief) {
+    const html = generateExecutiveBrief(report, { client: clientName });
+    if (outFile) {
+      writeFileSync(outFile, html, "utf8");
+      console.log(`Wrote 1-page Executive Compliance Brief for ${report.domain} to ${outFile}`);
+    } else {
+      process.stdout.write(html);
+    }
   } else if (fixPromptAgent) {
     const prompt = generateFixPrompt(report, {
       agent: fixPromptAgent,

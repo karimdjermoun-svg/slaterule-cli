@@ -43,3 +43,15 @@ test("generateFixPrompt builds structured AI agent prompt with live verification
   assert.match(prompt, /<slaterule-badge domain="example\.com"><\/slaterule-badge>/);
   assert.match(prompt, /ref=fix-prompt-cursor/);
 });
+
+test("generateExecutiveBrief builds print-ready 1-page HTML client report with live badge", async () => {
+  const { runSuiteCheck, generateExecutiveBrief } = await import("../src/index.js");
+  const report = await runSuiteCheck("slaterule.com");
+  const html = generateExecutiveBrief(report, { client: "Acme & Co <Test>" });
+  assert.match(html, /^<!doctype html>/i);
+  assert.match(html, /Acme &amp; Co &lt;Test&gt; \(slaterule\.com\)/);
+  assert.match(html, /@media print/);
+  assert.match(html, /slaterule\.com\/badge\/slaterule\.com\.svg/);
+  assert.match(html, /ref=exec-brief/);
+  assert.doesNotMatch(html, /ref=[^"&]+&ref=/);
+});

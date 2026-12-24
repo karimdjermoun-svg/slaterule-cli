@@ -42,3 +42,7 @@ export function generateFixPrompt(
   report: Record<string, unknown>,
   options?: { agent?: FixPromptAgent; minScore?: number; includeBadge?: boolean }
 ): string;
+export function generateExecutiveBrief(
+  report: Record<string, unknown>,
+  options?: { client?: string; preparedBy?: string }
+): string;
