@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+import { writeFileSync } from "node:fs";
+import { runSuiteCheck, buildBadgeSnippets, extractTickets, formatTickets } from "../src/index.mjs";
+
+const args = process.argv.slice(2);
+
+function printHelp() {
+  console.log(`slaterule v1.0.0 — Keyless 6-instrument compliance scanner, Badge Studio embedder & remediation ticket exporter
+
+Usage:
+  npx slaterule <domain> [options]
+
+Options:
+  --tickets <fmt>   Export remediation tickets: markdown | github | linear | jira | csv
+  --all-tickets     Include already-verified instruments when exporting tickets
+  --out <file>      Write ticket or JSON output to a file
+  --badge           Print copy-paste Badge Studio embeds (Markdown, HTML, RST, AsciiDoc)
+  --min-score <n>   Exit with code 1 if composite score is below <n> (for CI/CD gates)
+  --json            Print raw JSON from https://slaterule.com/api/suite-check
+  -h, --help        Show this help message
+
+Examples:
+  npx slaterule example.com
+  npx slaterule example.com --tickets github --out compliance-issues.md
+  npx slaterule example.com --tickets linear --out linear-import.csv
+  npx slaterule example.com --badge
+  npx slaterule example.com --min-score 800
+
+Powered by SlateRule (https://slaterule.com)
+`);
+}
+
+if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
+  printHelp();
+  process.exit(0);
+}
+
+let domain = "";
+let ticketsFmt = "";
+let allTickets = false;
+let outFile = "";
+let showBadge = false;
+let minScore = null;
+let jsonOut = false;
+
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (a === "--tickets") {
+    ticketsFmt = args[++i] || "markdown";
+  } else if (a === "--all-tickets") {
+    allTickets = true;
+  } else if (a === "--out") {
+    outFile = args[++i] || "";
+  } else if (a === "--badge") {
+    showBadge = true;
+  } else if (a === "--min-score") {
+    minScore = Number(args[++i]);
+    if (!Number.isFinite(minScore)) {
+      console.error("Error: --min-score requires a numeric value.");
+      process.exit(2);
+    }
+  } else if (a === "--json") {
+    jsonOut = true;
+  } else if (!a.startsWith("-") && !domain) {
+    domain = a;
+  }
+}
+
+if (!domain) {
+  console.error("Error: please specify a domain (e.g. npx slaterule example.com).");
+  process.exit(2);
+}
+
+try {
+  const report = await runSuiteCheck(domain);
+
+  if (jsonOut) {
+    const out = JSON.stringify(report, null, 2) + "\n";
+    if (outFile) writeFileSync(outFile, out, "utf8");
+    else process.stdout.write(out);
+  } else if (showBadge) {
+    const b = buildBadgeSnippets(report.domain);
+    console.log(`SlateRule Badge Studio — ${report.domain} (${report.composite}/950 · ${report.grade})\n`);
+    console.log("Markdown (README.md / SECURITY.md):");
+    console.log(b.markdown + "\n");
+    console.log("HTML (Website footer / Trust page):");
+    console.log(b.html + "\n");
+    console.log("reStructuredText:");
+    console.log(b.rst + "\n");
+    console.log("AsciiDoc:");
+    console.log(b.asciidoc + "\n");
+    console.log(`Customize badge style: https://slaterule.com/badge-studio?domain=${encodeURIComponent(report.domain)}&ref=npm-cli`);
+  } else if (ticketsFmt) {
+    const tickets = extractTickets(report, { includeVerified: allTickets });
+    const formatted = formatTickets(report, tickets, ticketsFmt);
+    if (outFile) {
+      writeFileSync(outFile, formatted, "utf8");
+      console.log(`Wrote ${tickets.length} remediation ticket(s) (${ticketsFmt}) for ${report.domain} to ${outFile}`);
+    } else {
+      process.stdout.write(formatted);
+    }
+  } else {
+    const b = buildBadgeSnippets(report.domain);
+    console.log(`\nSlateRule Compliance Report — ${report.domain}`);
+    console.log(`Score: ${report.composite}/950 (${report.grade}) | Cert: ${report.certId} | Verified: ${report.verifiedAt}\n`);
+    for (const [k, v] of Object.entries(report.instruments || {})) {
+      console.log(`  - ${k.padEnd(12)} [${String(v.status).padEnd(9)}] ${v.value} — ${v.sub}`);
+    }
+    const openTickets = extractTickets(report);
+    console.log(`\nOpen Remediation Items: ${openTickets.length} (run --tickets github | linear | jira | csv to export)`);
+    console.log(`Live README Badge: ${b.markdown}`);
+    console.log(`Full Audit & Drift Alerts: https://slaterule.com/?domain=${encodeURIComponent(report.domain)}&ref=npm-cli\n`);
+  }
+
+  if (minScore !== null && Number(report.composite) < minScore) {
+    console.error(`Gate failed: ${report.domain} scored ${report.composite}/950, below --min-score ${minScore}.`);
+    process.exit(1);
+  }
+} catch (err) {
+  console.error(`slaterule error: ${err?.message || err}`);
+  process.exit(1);
+}

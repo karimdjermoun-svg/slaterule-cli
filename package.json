@@ -1,0 +1,50 @@
+{
+  "name": "slaterule",
+  "version": "1.0.0",
+  "description": "Keyless 6-instrument compliance scanner, Badge Studio embed generator, and GitHub/Linear/Jira remediation ticket exporter powered by SlateRule.",
+  "type": "module",
+  "bin": {
+    "slaterule": "./bin/slaterule.mjs"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "compliance",
+    "security",
+    "dmarc",
+    "wcag",
+    "eaa",
+    "sbom",
+    "cra",
+    "sri",
+    "csp",
+    "trust-center",
+    "badge",
+    "devsecops",
+    "github-issues",
+    "linear",
+    "jira",
+    "slaterule"
+  ],
+  "author": "SlateRule <hello@slaterule.com> (https://slaterule.com)",
+  "license": "MIT",
+  "homepage": "https://slaterule.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karimdjermoun-svg/slaterule-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/karimdjermoun-svg/slaterule-cli/issues"
+  }
+}
