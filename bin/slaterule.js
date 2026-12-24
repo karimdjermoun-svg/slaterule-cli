@@ -7,22 +7,24 @@ import {
   formatTickets,
   buildWebhookPayload,
   sendWebhook,
-  buildBookmarkletSnippets
+  buildBookmarkletSnippets,
+  generateFixPrompt
 } from "../src/index.js";
 
 const args = process.argv.slice(2);
 
 function printHelp() {
-  console.log(`slaterule v1.1.0 — Keyless 6-instrument compliance scanner, Badge Studio embedder, remediation ticket exporter & Slack/Discord/Teams digest CLI
+  console.log(`slaterule v1.3.0 — Keyless 6-instrument compliance scanner, AI coding agent --fix-prompt generator, Badge Studio embedder & ticket exporter
 
 Usage:
   npx slaterule <domain> [options]
   npx slaterule --bookmarklet
 
 Options:
+  --fix-prompt [agent]  Generate a copy-paste AI coding agent fix prompt: cursor | claude | lovable | bolt | windsurf | generic
   --tickets <fmt>       Export remediation tickets: markdown | github | linear | jira | csv
   --all-tickets         Include already-verified instruments when exporting tickets
-  --out <file>          Write ticket, webhook payload, or JSON output to a file
+  --out <file>          Write fix prompt, tickets, webhook payload, or JSON output to a file
   --badge               Print copy-paste Badge Studio embeds (Markdown, HTML, RST, AsciiDoc)
   --webhook <target>    Format weekly compliance digest payload: slack | discord | teams
   --webhook-url <url>   POST the formatted --webhook payload to an https:// webhook URL
@@ -33,11 +35,11 @@ Options:
 
 Examples:
   npx slaterule example.com
+  npx slaterule example.com --fix-prompt cursor
+  npx slaterule example.com --fix-prompt lovable --out fix-prompt.md
   npx slaterule example.com --tickets github --out compliance-issues.md
-  npx slaterule example.com --tickets linear --out linear-import.csv
   npx slaterule example.com --badge
   npx slaterule example.com --webhook slack
-  npx slaterule example.com --webhook slack --webhook-url "$SLACK_WEBHOOK_URL"
   npx slaterule example.com --min-score 800
   npx slaterule --bookmarklet
 
@@ -66,12 +68,25 @@ let outFile = "";
 let showBadge = false;
 let webhookTarget = "";
 let webhookUrl = "";
+let fixPromptAgent = "";
 let minScore = null;
 let jsonOut = false;
 
+const VALID_AGENTS = new Set(["cursor", "claude", "lovable", "bolt", "windsurf", "generic"]);
+
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
-  if (a === "--tickets") {
+  if (a === "--fix-prompt") {
+    const next = args[i + 1];
+    if (next && !next.startsWith("-") && VALID_AGENTS.has(next.toLowerCase())) {
+      fixPromptAgent = next.toLowerCase();
+      i++;
+    } else {
+      fixPromptAgent = "generic";
+    }
+  } else if (a.startsWith("--fix-prompt=")) {
+    fixPromptAgent = a.slice("--fix-prompt=".length).toLowerCase() || "generic";
+  } else if (a === "--tickets") {
     ticketsFmt = args[++i] || "markdown";
   } else if (a === "--all-tickets") {
     allTickets = true;
@@ -108,6 +123,17 @@ try {
     const out = JSON.stringify(report, null, 2) + "\n";
     if (outFile) writeFileSync(outFile, out, "utf8");
     else process.stdout.write(out);
+  } else if (fixPromptAgent) {
+    const prompt = generateFixPrompt(report, {
+      agent: fixPromptAgent,
+      minScore: minScore ?? 800
+    });
+    if (outFile) {
+      writeFileSync(outFile, prompt, "utf8");
+      console.log(`Wrote ${fixPromptAgent} AI fix prompt for ${report.domain} to ${outFile}`);
+    } else {
+      process.stdout.write(prompt);
+    }
   } else if (webhookTarget) {
     const payload = buildWebhookPayload(report, webhookTarget);
     if (webhookUrl) {
@@ -151,7 +177,7 @@ try {
       console.log(`  - ${k.padEnd(12)} [${String(v.status).padEnd(9)}] ${v.value} — ${v.sub}`);
     }
     const openTickets = extractTickets(report);
-    console.log(`\nOpen Remediation Items: ${openTickets.length} (run --tickets github | linear | jira | csv to export)`);
+    console.log(`\nOpen Remediation Items: ${openTickets.length} (run --tickets github | linear | jira | csv or --fix-prompt cursor)`);
     console.log(`Weekly Ops Digest: npx slaterule ${report.domain} --webhook slack|discord|teams`);
     console.log(`Live README Badge: ${b.markdown}`);
     console.log(`Full Audit & Drift Alerts: https://slaterule.com/?domain=${encodeURIComponent(report.domain)}&ref=npm-cli\n`);

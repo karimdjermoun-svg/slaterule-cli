@@ -84,3 +84,22 @@ test("domain meets compliance threshold", async () => {
   await expect("example.com").toPassSlateRule({ minScore: 750 });
 });
 ```
+
+## AI Coding Agent 1-Click Fix Prompts (Cursor / Claude Code / Lovable / Bolt / Windsurf)
+
+Generate a structured remediation prompt from any live domain scan to paste straight into your AI coding assistant:
+
+```bash
+npx slaterule example.com --fix-prompt cursor
+npx slaterule example.com --fix-prompt claude --out fix-prompt.md
+npx slaterule example.com --fix-prompt lovable
+```
+
+Or programmatically:
+
+```js
+import { runSuiteCheck, generateFixPrompt } from "slaterule";
+
+const report = await runSuiteCheck("example.com");
+const prompt = generateFixPrompt(report, { agent: "cursor", minScore: 800 });
+```

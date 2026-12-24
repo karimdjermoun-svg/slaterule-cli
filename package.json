@@ -1,7 +1,7 @@
 {
   "name": "slaterule",
-  "version": "1.2.0",
-  "description": "Keyless 6-instrument compliance scanner, Playwright/Vitest/Jest assertion helpers, Badge Studio embedder, ticket exporter, and Slack/Discord/Teams digest CLI powered by SlateRule.",
+  "version": "1.3.0",
+  "description": "Keyless 6-instrument compliance scanner, AI coding agent --fix-prompt generator (Cursor/Claude/Lovable), Playwright/Vitest/Jest assertions, Badge Studio embedder & ticket exporter powered by SlateRule.",
   "type": "module",
   "bin": {
     "slaterule": "bin/slaterule.js"
@@ -60,7 +60,14 @@
     "jest",
     "e2e",
     "smoke-test",
-    "testing"
+    "testing",
+    "cursor",
+    "claude-code",
+    "lovable",
+    "windsurf",
+    "ai-agent",
+    "vibe-coding",
+    "fix-prompt"
   ],
   "author": "SlateRule <hello@slaterule.com> (https://slaterule.com)",
   "license": "MIT",

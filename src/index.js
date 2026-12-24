@@ -363,3 +363,83 @@ export function buildBookmarkletSnippets() {
   const devtoolsOneLiner = "fetch('https://slaterule.com/api/suite-check?domain='+encodeURIComponent(location.hostname)).then(r=>r.json()).then(d=>{console.log('%cSlateRule '+d.domain+': '+d.composite+'/950 ('+d.grade+')','font-weight:bold;font-size:14px');console.table(d.instruments);console.log('Full Report & Drift Alerts: https://slaterule.com/?domain='+encodeURIComponent(d.domain)+'&ref=devtools');});";
   return { openBookmarklet, devtoolsOneLiner };
 }
+
+const AGENT_HEADERS = {
+  cursor: "You are working inside Cursor Agent. Edit the repository files directly, run local verification, and summarize each compliance fix.",
+  claude: "You are working inside Claude Code. Apply the minimal, production-safe code/config changes below and verify with the CLI command at the end.",
+  lovable: "You are editing a web app in Lovable. Update the app headers, HTML/JSX templates, accessibility semantics, and trust links below without breaking existing layouts.",
+  bolt: "You are editing a web app in Bolt. Apply the security, accessibility, and trust-badge updates below cleanly across the project.",
+  windsurf: "You are working inside Windsurf Cascade. Implement the compliance remediations below and verify with the SlateRule CLI command.",
+  generic: "You are an AI coding assistant. Implement the compliance fixes below cleanly, safely, and verifiably."
+};
+
+export function generateFixPrompt(report, { agent = "generic", minScore = 800, includeBadge = true } = {}) {
+  const domain = report.domain;
+  const agentKey = Object.prototype.hasOwnProperty.call(AGENT_HEADERS, String(agent).toLowerCase()) ? String(agent).toLowerCase() : "generic";
+  const tickets = extractTickets(report, { includeVerified: false });
+  const badge = buildBadgeSnippets(domain);
+  const ref = "fix-prompt-" + agentKey;
+  const reportUrl = API_BASE + "/?domain=" + encodeURIComponent(domain) + "&ref=" + ref;
+  const badgeStudioUrl = API_BASE + "/badge-studio?domain=" + encodeURIComponent(domain) + "&ref=" + ref;
+  const fence = "```";
+
+  const lines = [
+    "# SlateRule Compliance Fix Prompt — " + domain,
+    "",
+    AGENT_HEADERS[agentKey],
+    "",
+    "## Live Diagnostic Snapshot",
+    "- **Domain:** " + domain,
+    "- **Composite Score:** " + report.composite + "/950 (" + report.grade + ")",
+    "- **Certificate ID:** " + (report.certId || "live"),
+    "- **Target Score:** >= " + minScore + "/950",
+    "- **Full Live Report:** " + reportUrl,
+    ""
+  ];
+
+  if (tickets.length === 0) {
+    lines.push("## Status: All 6 Compliance Instruments Verified");
+    lines.push("All 6 SlateRule instruments are currently passing for " + domain + ". Lock in Grade A with a post-deploy assertion test (`npm i -D slaterule` -> `assertCompliance(\"" + domain + "\", { minScore: " + minScore + " })`) and embed the live verified trust badge below.");
+    lines.push("");
+  } else {
+    lines.push("## Failing / Warning Instruments to Remediate (" + tickets.length + ")");
+    lines.push("");
+    tickets.forEach((t, idx) => {
+      lines.push("### " + (idx + 1) + ". [" + t.priority + "] " + t.instrument + " — " + t.category);
+      lines.push("- **Current Signal:** " + t.value + " (" + t.summary + ", status: `" + t.status + "`)");
+      lines.push("- **Diagnostic Reference:** " + String(t.toolLink).replace(/([?&])ref=[^&]+/, "$1ref=" + ref));
+      lines.push("- **Required Changes:**");
+      for (const step of t.steps) {
+        lines.push("  - [ ] " + step);
+      }
+      lines.push("");
+    });
+  }
+
+  lines.push("## Verification Step");
+  lines.push("After deploying your fixes, verify the live score reaches the target threshold:");
+  lines.push(fence + "bash");
+  lines.push("npx slaterule " + domain + " --min-score " + minScore);
+  lines.push(fence);
+  lines.push("");
+
+  if (includeBadge) {
+    lines.push("## Optional: Embed Live Verified Trust Badge (Free)");
+    lines.push("Once verified, add the zero-dependency live badge to your site footer or README:");
+    lines.push("");
+    lines.push("**HTML / Webflow / Framer / Next.js (1-line Web Component):**");
+    lines.push(fence + "html");
+    lines.push('<script type="module" src="https://cdn.jsdelivr.net/npm/slaterule-badge"></script>');
+    lines.push('<slaterule-badge domain="' + domain + '"></slaterule-badge>');
+    lines.push(fence);
+    lines.push("");
+    lines.push("**README.md / SECURITY.md:**");
+    lines.push(fence + "markdown");
+    lines.push(badge.markdown);
+    lines.push(fence);
+    lines.push("");
+  }
+
+  lines.push("---\nCustomize badge styles: " + badgeStudioUrl + "\nContinuous automated drift alerts & audit PDFs: " + reportUrl);
+  return lines.join("\n") + "\n";
+}

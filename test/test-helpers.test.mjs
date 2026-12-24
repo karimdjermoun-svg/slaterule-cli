@@ -32,3 +32,14 @@ test("slateruleMatchers.toPassSlateRule returns Jest/Vitest/Playwright matcher c
   assert.equal(failRes.pass, false);
   assert.match(failRes.message(), /FAILED/);
 });
+
+test("generateFixPrompt builds structured AI agent prompt with live verification & badge", async () => {
+  const { runSuiteCheck, generateFixPrompt } = await import("../src/index.js");
+  const report = await runSuiteCheck("example.com");
+  const prompt = generateFixPrompt(report, { agent: "cursor", minScore: 800 });
+  assert.match(prompt, /# SlateRule Compliance Fix Prompt — example\.com/);
+  assert.match(prompt, /Cursor Agent/);
+  assert.match(prompt, /npx slaterule example\.com --min-score 800/);
+  assert.match(prompt, /<slaterule-badge domain="example\.com"><\/slaterule-badge>/);
+  assert.match(prompt, /ref=fix-prompt-cursor/);
+});
