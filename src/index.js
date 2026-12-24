@@ -82,7 +82,7 @@ export async function runSuiteCheck(rawDomain, { timeoutMs = 15000 } = {}) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_BASE}/api/suite-check?domain=${encodeURIComponent(domain)}`, {
-      headers: { Accept: "application/json", "User-Agent": "slaterule-cli/1.1.0" },
+      headers: { Accept: "application/json", "User-Agent": "slaterule-cli/1.2.0" },
       signal: controller.signal
     });
     if (!res.ok) {

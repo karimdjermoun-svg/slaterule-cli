@@ -49,3 +49,38 @@ npx slaterule example.com --min-score 800
 ## License
 
 MIT
+
+## Post-Deploy Smoke Tests (Playwright / Vitest / Jest / `node:test`)
+
+Install `slaterule` as a dev dependency and assert live DMARC, EAA/WCAG, ScriptVouch PCI/CSP, SBOM, Trust Center, and BreachRate compliance in your E2E or CI test suite:
+
+```bash
+npm i -D slaterule
+```
+
+### Playwright / `node:test` (`assertCompliance`)
+
+```js
+import { test } from "@playwright/test";
+import { assertCompliance } from "slaterule/test";
+
+test("production domain passes SlateRule compliance", async () => {
+  await assertCompliance("example.com", {
+    minScore: 750,
+    requiredInstruments: ["dmarcpulse", "scriptvouch"]
+  });
+});
+```
+
+### Vitest / Jest Custom Matcher (`toPassSlateRule`)
+
+```js
+import { expect, test } from "vitest";
+import { slateruleMatchers } from "slaterule/test";
+
+expect.extend(slateruleMatchers);
+
+test("domain meets compliance threshold", async () => {
+  await expect("example.com").toPassSlateRule({ minScore: 750 });
+});
+```

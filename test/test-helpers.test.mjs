@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { checkCompliance, assertCompliance, slateruleMatchers, ComplianceAssertionError } from "../src/test.js";
+
+test("checkCompliance passes for slaterule.com with minScore 700", async () => {
+  const res = await checkCompliance("slaterule.com", { minScore: 700 });
+  assert.equal(res.pass, true);
+  assert.equal(res.domain, "slaterule.com");
+  assert.ok(res.score >= 700, `expected >= 700, got ${res.score}`);
+  assert.match(res.badgeUrl, /^https:\/\/slaterule\.com\/badge\/slaterule\.com\.svg$/);
+});
+
+test("assertCompliance throws ComplianceAssertionError when minScore is unreachable", async () => {
+  await assert.rejects(
+    () => assertCompliance("slaterule.com", { minScore: 999 }),
+    (err) => {
+      assert.ok(err instanceof ComplianceAssertionError);
+      assert.equal(err.domain, "slaterule.com");
+      assert.ok(err.failures.length >= 1);
+      assert.match(err.message, /below required minimum 999/);
+      return true;
+    }
+  );
+});
+
+test("slateruleMatchers.toPassSlateRule returns Jest/Vitest/Playwright matcher contract", async () => {
+  const passRes = await slateruleMatchers.toPassSlateRule("slaterule.com", { minScore: 700 });
+  assert.equal(passRes.pass, true);
+  assert.equal(typeof passRes.message, "function");
+
+  const failRes = await slateruleMatchers.toPassSlateRule("slaterule.com", { minScore: 999 });
+  assert.equal(failRes.pass, false);
+  assert.match(failRes.message(), /FAILED/);
+});

@@ -1,14 +1,25 @@
 {
   "name": "slaterule",
-  "version": "1.1.0",
-  "description": "Keyless 6-instrument compliance scanner, Badge Studio embedder, GitHub/Linear/Jira ticket exporter, and Slack/Discord/Teams weekly digest CLI powered by SlateRule.",
+  "version": "1.2.0",
+  "description": "Keyless 6-instrument compliance scanner, Playwright/Vitest/Jest assertion helpers, Badge Studio embedder, ticket exporter, and Slack/Discord/Teams digest CLI powered by SlateRule.",
   "type": "module",
   "bin": {
     "slaterule": "bin/slaterule.js"
   },
   "main": "src/index.js",
+  "types": "src/index.d.ts",
   "exports": {
-    ".": "./src/index.js"
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./test": {
+      "types": "./src/test.d.ts",
+      "default": "./src/test.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/test-helpers.test.mjs"
   },
   "files": [
     "bin",
@@ -43,7 +54,13 @@
     "webhook",
     "openapi",
     "postman",
-    "bookmarklet"
+    "bookmarklet",
+    "playwright",
+    "vitest",
+    "jest",
+    "e2e",
+    "smoke-test",
+    "testing"
   ],
   "author": "SlateRule <hello@slaterule.com> (https://slaterule.com)",
   "license": "MIT",
